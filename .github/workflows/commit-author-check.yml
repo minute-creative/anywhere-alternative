@@ -1,0 +1,67 @@
+name: Commit author check
+
+# Every commit must be under a real person's name and email.
+# Fails when a commit's author or committer is Claude, an Anthropic or
+# placeholder noreply address, or a laptop-local email (name@Laptop.local),
+# or when the message carries Claude co-author / "Generated with Claude Code" lines.
+# Fix: set `git config --global user.name` and `user.email`, then amend the commit.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check-authors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check commit authors
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            # New branch: check only commits not already on the default branch.
+            range="origin/$DEFAULT_BRANCH..$AFTER"
+            git rev-parse -q --verify "origin/$DEFAULT_BRANCH" >/dev/null || range="$AFTER"
+          else
+            range="$BEFORE..$AFTER"
+          fi
+
+          bad_email='(noreply@anthropic\.com|anthropic\.com$|^noreply@minutecreative\.com$|\.local$|^root@|@localhost)'
+          bad_name='^(claude|claude code|minute creative)$'
+          bad_msg='(co-authored-by:.*(claude|anthropic)|generated with \[?claude code)'
+          failed=0
+
+          while IFS=$'\t' read -r sha an ae cn ce; do
+            [ -z "$sha" ] && continue
+            for pair in "author|$an|$ae" "committer|$cn|$ce"; do
+              IFS='|' read -r role name email <<< "$pair"
+              # GitHub's own web-merge committer and personal noreply addresses are fine.
+              [ "$email" = "noreply@github.com" ] && continue
+              if echo "$email" | grep -qiE "$bad_email" || echo "$name" | grep -qiE "$bad_name"; then
+                echo "::error::$sha $role is '$name <$email>'. Commit under your own name and work email."
+                failed=1
+              fi
+            done
+            if git log -1 --format=%B "$sha" | grep -qiE "$bad_msg"; then
+              echo "::error::$sha message has a Claude co-author or 'Generated with Claude Code' line. Remove it."
+              failed=1
+            fi
+          done < <(git log --format='%H%x09%an%x09%ae%x09%cn%x09%ce' "$range")
+
+          if [ "$failed" = 1 ]; then
+            echo "See CONTRIBUTING or ask a maintainer: set git config user.name and user.email, then amend or rebase."
+            exit 1
+          fi
+          echo "All commit authors look good."
