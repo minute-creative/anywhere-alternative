@@ -1,17 +1,18 @@
-name: Commit author check
+name: Checks
 
-# Every commit must be under a real person's name and email.
-# Fails when a commit's author or committer is Claude, an Anthropic or
-# placeholder noreply address, or a laptop-local email (name@Laptop.local),
-# or when the message carries Claude co-author / "Generated with Claude Code" lines.
-# Fix: set `git config --global user.name` and `user.email`, then amend the commit.
+# Commit author check: every commit under a real person's name and email, no Claude co-author lines.
+# Runs on pull requests and on direct pushes to main only (not on every work-branch push), and skips
+# commits that only touch generated folders, to stay inside GitHub Free's 2,000 Actions minutes.
 
 on:
-  push:
   pull_request:
+    paths-ignore: [vault/**, files/**, explorations/**, drive/**, reports/**, context/decisions.md, context/feedback.md, context/open-items.md]
+  push:
+    branches: [main]
+    paths-ignore: [vault/**, files/**, explorations/**, drive/**, reports/**, context/decisions.md, context/feedback.md, context/open-items.md]
 
 jobs:
-  check-authors:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
