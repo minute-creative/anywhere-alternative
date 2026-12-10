@@ -4,6 +4,23 @@ Read this first, then `docs/ARCHITECTURE.md` for the design, `docs/JOURNAL.md`
 for the full history of what was tried, what failed and why, and `README.md`
 for setup. Everything below is true as of the last commit on `main`.
 
+## Where things stand (checked 2026-12-11)
+
+- **Version 0.6.2**, released on GitHub 2026-10-22 (UTC). No code changes
+  since; the only later commits are repo housekeeping (2026-11-27).
+- **Next step: the owner tests 0.6.2 on real hardware.** Ask for results
+  before building anything:
+  1. Elden Ring on the Mac with the Kishi: does the right stick turn the
+     camera, and do L1/R1 switch menu tabs?
+  2. Phone mode on and off: menu bar and front app appear on the phone
+     screen, the Mac monitor keeps working, all restored on disconnect.
+  3. For Black Myth: Wukong (CrossOver): the `front_app` name, to add a
+     built-in layout.
+- Waiting on the owner: the one-month go/no-go from 2026-10-18 ("Product
+  direction" below) has no recorded outcome; the history rewrite on
+  `cleaned-history` still needs an OK to force push.
+- Update this block whenever the version or the next step changes.
+
 ## Who you are working with
 
 - The owner has **no coding background**. You write all code and explain
@@ -170,8 +187,8 @@ built "min 26.5" (CMake read Xcode's MACOSX_DEPLOYMENT_TARGET): now
 unset in build-rust.sh (setting it to 17.0 broke host build scripts).
 Owner plans Black Myth: Wukong via CrossOver: ask for its front_app name
 to add a built-in layout.
-**Version is 0.6.1**; the owner releases it (0.6.0 was published before
-the text-field and game-pointer host code).
+0.6.1 was published after 0.6.0, which predated the text-field and
+game-pointer host code; the current version is at the top of this file.
 Flaky test: `usbip_server_survives_garbage_and_still_serves` (50 ms sleep
 before checking the connection was forgotten) failed once on macOS CI.
 
@@ -698,6 +715,8 @@ com.minutecreative.anywhere.aa-host). Permissions should now survive
 updates; 0.4.5 itself needs them granted once more (remove + re-add).
 
 ## Agreed next steps, in order
+
+Written around 0.4.0; the current next step is at the top of this file.
 
 1. Owner test of 0.4.0: pair PC↔Mac with the code, reconnect without it,
    Tailscale from another network (phone hotspot), always-on on both:
